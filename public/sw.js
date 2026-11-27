@@ -1,6 +1,6 @@
 // Permite abrir a aplicação sem internet.
 // Só guarda ficheiros do próprio site, nunca respostas do Supabase.
-const CACHE = "medipass-shell-v2";
+const CACHE = "medipass-shell-v3";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 const save = async (key, res) => (await caches.open(CACHE)).put(key, res);

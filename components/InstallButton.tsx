@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Modal from "./Modal";
+import Icon from "./Icon";
 import { useInstall } from "@/lib/install";
 
 export default function InstallButton({ className }: { className: string }) {
@@ -11,7 +12,7 @@ export default function InstallButton({ className }: { className: string }) {
   return (
     <>
       <button type="button" onClick={() => (canPrompt ? install() : setHelp(true))} className={className}>
-        <i className="fa-solid fa-mobile-screen-button" /> Instalar app
+        <Icon name="phoneApp" /> Instalar app
       </button>
       {help && (
         <Modal title="Instalar o MediPass" onClose={() => setHelp(false)}>

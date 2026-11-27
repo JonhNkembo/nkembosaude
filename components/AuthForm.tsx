@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import AuthLayout from "./AuthLayout";
 import InstallButton from "./InstallButton";
+import Icon from "./Icon";
 import { supabase } from "@/lib/supabase";
 import { authError } from "@/lib/auth-errors";
 import { readPending, writePending, type Pending } from "@/lib/pending";
 
-const primary = "w-full bg-sky-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-sky-700";
+const primary = "press w-full bg-sky-600 text-white py-3.5 rounded-2xl text-sm font-bold shadow-lg shadow-sky-600/25 hover:bg-sky-700";
 const link = "text-sm text-sky-700 font-semibold hover:underline py-1";
 
 export default function AuthForm({ onRecovery }: { onRecovery: (active: boolean) => void }) {
@@ -164,8 +165,8 @@ export default function AuthForm({ onRecovery }: { onRecovery: (active: boolean)
     <AuthLayout title={titles[view][0]} subtitle={titles[view][1]}>
       {view !== "forgot" && (
         <>
-          <button type="button" onClick={google} disabled={busy} className="w-full flex items-center justify-center gap-3 border border-slate-300 py-3 rounded-xl text-sm font-bold hover:bg-slate-50">
-            <i className="fa-brands fa-google" /> Continuar com Google
+          <button type="button" onClick={google} disabled={busy} className="press w-full flex items-center justify-center gap-3 border border-slate-200 shadow-sm py-3.5 rounded-2xl text-sm font-bold hover:bg-slate-50">
+            <Icon name="google" /> Continuar com Google
           </button>
           <div className="flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />ou com email<span className="h-px flex-1 bg-slate-200" /></div>
         </>

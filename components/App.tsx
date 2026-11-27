@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AuthForm from "./AuthForm";
 import NewPassword from "./NewPassword";
+import Splash from "./Splash";
+import UiHost from "./UiHost";
+import { confirmDialog } from "@/lib/ui";
 import Dashboard from "./Dashboard";
 import { supabase } from "@/lib/supabase";
 import { clearCache, fetchData, readCache, writeCache } from "@/lib/data";
@@ -26,6 +29,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recovery, setRecovery] = useState(false);
+  const [splash, setSplash] = useState<"on" | "leaving" | "off">("on");
+  const [minTime, setMinTime] = useState(false);
   const working = useRef(false);
   // Muda ao terminar sessão, para ignorar respostas que cheguem atrasadas
   const epoch = useRef(0);
@@ -142,16 +147,39 @@ export default function App() {
     return ok;
   }, [refresh]);
 
+  // O ecrã de abertura dura o suficiente para não "piscar"
+  useEffect(() => {
+    const t = setTimeout(() => setMinTime(true), 1100);
+    return () => clearTimeout(t);
+  }, []);
+  const ready = minTime && auth !== "loading";
+  useEffect(() => {
+    if (!ready) return;
+    setSplash("leaving");
+    const t = setTimeout(() => setSplash("off"), 500);
+    return () => clearTimeout(t);
+  }, [ready]);
+
   async function signOut() {
-    if (!window.confirm("Terminar sessão? A cópia local dos dados será apagada deste dispositivo.")) return;
+    if (!(await confirmDialog("Terminar sessão?", "A cópia local dos dados será apagada deste dispositivo.", "Terminar", true))) return;
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) setError(error.message);
   }
 
-  if (auth === "loading") return <p className="min-h-dvh flex items-center justify-center text-sm text-slate-500">A carregar...</p>;
-  if (auth === "out") return <AuthForm onRecovery={changeRecovery} />;
-  if (recovery) {
-    return <NewPassword onDone={() => changeRecovery(false)} onCancel={() => { supabase.auth.signOut({ scope: "local" }); }} />;
+  function screen() {
+    if (auth === "loading") return null;
+    if (auth === "out") return <AuthForm onRecovery={changeRecovery} />;
+    if (recovery) {
+      return <NewPassword onDone={() => changeRecovery(false)} onCancel={() => { supabase.auth.signOut({ scope: "local" }); }} />;
+    }
+    return <Dashboard data={data} online={online} synced={synced} busy={busy} error={error} run={run} onSignOut={signOut} />;
   }
-  return <Dashboard data={data} online={online} synced={synced} busy={busy} error={error} run={run} onSignOut={signOut} />;
+
+  return (
+    <>
+      {screen()}
+      <UiHost />
+      {splash !== "off" && <Splash leaving={splash === "leaving"} />}
+    </>
+  );
 }

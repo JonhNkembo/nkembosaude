@@ -1,4 +1,9 @@
-# MediPass 2.0 — guia de configuração
+# MediPass 2.1 — guia de configuração
+
+**Novo na 2.1:** ecrã de abertura animado, ícone novo, menu flutuante, transições, deslizar entre secções,
+perfis com avatar, anel de progresso das doses, painéis que se fecham arrastando, avisos próprios e QR ampliado.
+A base de dados não mudou. Quem já tinha a app instalada pode precisar de a remover e instalar de novo para ver o ícone novo.
+A vibração depende do telemóvel (não funciona no iPhone). Os atalhos ao manter o ícone premido dependem do sistema.
 
 Siga os passos pela ordem. Requer Node.js 20.9 ou superior.
 

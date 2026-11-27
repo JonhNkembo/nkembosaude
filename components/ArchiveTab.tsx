@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import Modal from "./Modal";
+import Icon from "./Icon";
+import { confirmDialog, toast } from "@/lib/ui";
 import { supabase } from "@/lib/supabase";
 import { formatDate, today } from "@/lib/format";
 import type { Doc, DocType, Profile } from "@/lib/types";
@@ -35,7 +37,7 @@ export default function ArchiveTab({ profile, documents, run, canEdit }: {
         throw error;
       }
     });
-    if (ok) setFile(null);
+    if (ok) { setFile(null); toast("Documento guardado"); }
   }
 
   async function open(doc: Doc) {
@@ -50,40 +52,41 @@ export default function ArchiveTab({ profile, documents, run, canEdit }: {
     if (!ok) win?.close();
   }
 
-  function remove(doc: Doc) {
-    if (!window.confirm(`Apagar "${doc.title}" definitivamente?`)) return;
-    run(async () => {
+  async function remove(doc: Doc) {
+    if (!(await confirmDialog("Apagar documento?", `"${doc.title}" será apagado definitivamente.`, "Apagar", true))) return;
+    const ok = await run(async () => {
       const stored = await supabase.storage.from(BUCKET).remove([doc.storage_path]);
       if (stored.error) throw stored.error;
       const { error } = await supabase.from("documents").delete().eq("id", doc.id);
       if (error) throw error;
     });
+    if (ok) toast("Documento apagado");
   }
 
   return (
-    <section className="space-y-4">
+    <section className="stagger space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Arquivo Digital</h2>
-        <label className={`text-xs bg-sky-600 text-white px-3 py-1.5 rounded-lg font-semibold cursor-pointer hover:bg-sky-700 ${canEdit ? "" : "opacity-50 pointer-events-none"}`}>
-          <i className="fa-solid fa-camera" /> Digitalizar / Upload
+        <h2 className="text-lg font-extrabold">Arquivo digital</h2>
+        <label className={`press shrink-0 flex items-center gap-1.5 text-xs bg-sky-600 text-white px-4 py-2.5 rounded-full font-bold cursor-pointer shadow-lg shadow-sky-600/25 ${canEdit ? "" : "opacity-50 pointer-events-none"}`}>
+          <Icon name="camera" /> Digitalizar / Upload
           <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={!canEdit} className="hidden"
             onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
         </label>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 text-xs">
+      <div data-noswipe className="no-scrollbar flex gap-2 overflow-x-auto pb-1 text-xs">
         {([["Todos", "Todos"], ["Receita", "Receitas"], ["Exame", "Exames Lab."]] as const).map(([value, label]) => (
-          <button key={value} onClick={() => setFilter(value)} className={`px-3 py-1 rounded-full font-semibold ${filter === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}>{label}</button>
+          <button key={value} onClick={() => setFilter(value)} className={`press shrink-0 px-4 py-2 rounded-full font-bold ${filter === value ? "bg-slate-900 text-white" : "bg-white text-slate-600 shadow-sm"}`}>{label}</button>
         ))}
       </div>
 
-      <div className="grid gap-2.5 md:grid-cols-2">
-        {docs.length === 0 && <p className="text-xs text-slate-500">Sem documentos.</p>}
+      <div className="stagger grid gap-2.5 md:grid-cols-2">
+        {docs.length === 0 && <div className="md:col-span-2 text-center py-10 text-slate-500"><Icon name="folder" className="text-4xl text-slate-300" /><p className="text-sm mt-3">Sem documentos.</p></div>}
         {docs.map((d) => (
-          <div key={d.id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs shadow-sm">
+          <div key={d.id} className="bg-white rounded-3xl p-3.5 flex items-center justify-between gap-2 text-xs shadow-sm">
             <button disabled={!canEdit} onClick={() => open(d)} className="flex items-center gap-3 text-left min-w-0 wrap-anywhere">
               <span className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-base ${d.type === "Receita" ? "bg-amber-100 text-amber-700" : "bg-sky-100 text-sky-700"}`}>
-                <i className={`fa-solid ${d.type === "Receita" ? "fa-file-prescription" : "fa-file-waveform"}`} />
+                <Icon name={d.type === "Receita" ? "prescription" : "exam"} />
               </span>
               <span>
                 <span className="block font-bold text-slate-800">{d.title}</span>
@@ -92,7 +95,7 @@ export default function ArchiveTab({ profile, documents, run, canEdit }: {
             </button>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">{d.type}</span>
-              <button disabled={!canEdit} onClick={() => remove(d)} aria-label={`Apagar ${d.title}`} className="text-slate-400 hover:text-red-600"><i className="fa-solid fa-trash" /></button>
+              <button disabled={!canEdit} onClick={() => remove(d)} aria-label={`Apagar ${d.title}`} className="text-slate-400 hover:text-red-600"><Icon name="trash" /></button>
             </div>
           </div>
         ))}

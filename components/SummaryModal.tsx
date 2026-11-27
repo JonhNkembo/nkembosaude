@@ -1,4 +1,5 @@
 import Modal from "./Modal";
+import Icon from "./Icon";
 import { birthLabel, today } from "@/lib/format";
 import type { Data, Profile } from "@/lib/types";
 
@@ -24,7 +25,7 @@ export default function SummaryModal({ profile: p, data, onClose }: { profile: P
         <p className="text-[11px] text-slate-400 italic">Gerado pelo MediPass em {new Date().toLocaleString("pt-PT")} a partir de dados introduzidos pelo utilizador.</p>
       </div>
       <div className="flex justify-end pt-2 border-t border-slate-200 no-print">
-        <button onClick={() => window.print()} className="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold flex items-center gap-1.5"><i className="fa-solid fa-print" /> Guardar / Imprimir PDF</button>
+        <button onClick={() => window.print()} className="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold flex items-center gap-1.5"><Icon name="print" /> Guardar / Imprimir PDF</button>
       </div>
     </Modal>
   );
