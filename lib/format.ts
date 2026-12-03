@@ -20,3 +20,12 @@ export function isOverdue(doseTime: string, now = new Date()) {
   const [h, m] = doseTime.split(":").map(Number);
   return now.getHours() * 60 + now.getMinutes() >= h * 60 + m + 30;
 }
+
+/** Iniciais para o avatar do perfil (primeira e última palavra do nome) */
+export function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  return (first + last).toUpperCase();
+}

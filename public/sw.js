@@ -1,6 +1,6 @@
 // Permite abrir a aplicação sem internet.
 // Só guarda ficheiros do próprio site, nunca respostas do Supabase.
-const CACHE = "medipass-shell-v3";
+const CACHE = "nkembo-shell-v1";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 const save = async (key, res) => (await caches.open(CACHE)).put(key, res);
@@ -12,7 +12,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("medipass-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith("nkembo-") || k.startsWith("medipass-")) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     fetch(request)
       .then((res) => {
-        // Endereços com parâmetros (ex.: regresso do Google) não são guardados
+        // Endereços com parâmetros (ex.: regresso de um link de email) não são guardados
         if (res.ok && !url.search) e.waitUntil(save(request, res.clone()));
         return res;
       })

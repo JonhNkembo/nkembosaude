@@ -2,9 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AuthForm from "./AuthForm";
 import NewPassword from "./NewPassword";
-import Splash from "./Splash";
-import UiHost from "./UiHost";
-import { confirmDialog } from "@/lib/ui";
 import Dashboard from "./Dashboard";
 import { supabase } from "@/lib/supabase";
 import { clearCache, fetchData, readCache, writeCache } from "@/lib/data";
@@ -29,8 +26,6 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recovery, setRecovery] = useState(false);
-  const [splash, setSplash] = useState<"on" | "leaving" | "off">("on");
-  const [minTime, setMinTime] = useState(false);
   const working = useRef(false);
   // Muda ao terminar sessão, para ignorar respostas que cheguem atrasadas
   const epoch = useRef(0);
@@ -55,14 +50,14 @@ export default function App() {
 
   // Se recarregar a meio da recuperação, continua a pedir a nova palavra-passe
   useEffect(() => {
-    try { setRecovery(sessionStorage.getItem("medipass_recovery") === "1"); } catch {}
+    try { setRecovery(sessionStorage.getItem("nkembo_recovery") === "1"); } catch {}
   }, []);
 
   const changeRecovery = useCallback((active: boolean) => {
     setRecovery(active);
     try {
-      if (active) sessionStorage.setItem("medipass_recovery", "1");
-      else sessionStorage.removeItem("medipass_recovery");
+      if (active) sessionStorage.setItem("nkembo_recovery", "1");
+      else sessionStorage.removeItem("nkembo_recovery");
     } catch {}
   }, []);
 
@@ -147,39 +142,16 @@ export default function App() {
     return ok;
   }, [refresh]);
 
-  // O ecrã de abertura dura o suficiente para não "piscar"
-  useEffect(() => {
-    const t = setTimeout(() => setMinTime(true), 1100);
-    return () => clearTimeout(t);
-  }, []);
-  const ready = minTime && auth !== "loading";
-  useEffect(() => {
-    if (!ready) return;
-    setSplash("leaving");
-    const t = setTimeout(() => setSplash("off"), 500);
-    return () => clearTimeout(t);
-  }, [ready]);
-
   async function signOut() {
-    if (!(await confirmDialog("Terminar sessão?", "A cópia local dos dados será apagada deste dispositivo.", "Terminar", true))) return;
+    if (!window.confirm("Terminar sessão? A cópia local dos dados será apagada deste dispositivo.")) return;
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) setError(error.message);
   }
 
-  function screen() {
-    if (auth === "loading") return null;
-    if (auth === "out") return <AuthForm onRecovery={changeRecovery} />;
-    if (recovery) {
-      return <NewPassword onDone={() => changeRecovery(false)} onCancel={() => { supabase.auth.signOut({ scope: "local" }); }} />;
-    }
-    return <Dashboard data={data} online={online} synced={synced} busy={busy} error={error} run={run} onSignOut={signOut} />;
+  if (auth === "loading") return <p className="min-h-dvh flex items-center justify-center text-sm text-muted">A carregar...</p>;
+  if (auth === "out") return <AuthForm onRecovery={changeRecovery} />;
+  if (recovery) {
+    return <NewPassword onDone={() => changeRecovery(false)} onCancel={() => { supabase.auth.signOut({ scope: "local" }); }} />;
   }
-
-  return (
-    <>
-      {screen()}
-      <UiHost />
-      {splash !== "off" && <Splash leaving={splash === "leaving"} />}
-    </>
-  );
+  return <Dashboard data={data} online={online} synced={synced} busy={busy} error={error} run={run} onSignOut={signOut} />;
 }

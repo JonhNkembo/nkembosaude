@@ -1,8 +1,6 @@
 "use client";
 import { useState } from "react";
 import Modal from "./Modal";
-import Icon from "./Icon";
-import { confirmDialog, numberDialog, toast, vibrate } from "@/lib/ui";
 import { supabase } from "@/lib/supabase";
 import { formatDate, isOverdue, today } from "@/lib/format";
 import type { Data, Medication, Profile } from "@/lib/types";
@@ -18,37 +16,29 @@ export default function MedicationTab({ profile, data, now, run, canEdit }: {
   const isTaken = (id: string) => data.intakes.some((i) => i.medication_id === id && i.taken_on === day);
   const overdue = meds.filter((m) => !isTaken(m.id) && isOverdue(m.dose_time, now));
 
-  const done = meds.filter((m) => isTaken(m.id)).length;
-  const ratio = meds.length ? done / meds.length : 0;
-
-  async function toggle(m: Medication) {
-    const taking = !isTaken(m.id);
-    const ok = await run(async () => {
-      const { error } = await supabase.rpc("set_intake", { p_medication_id: m.id, p_date: today(), p_taken: taking });
+  const toggle = (m: Medication) =>
+    run(async () => {
+      const { error } = await supabase.rpc("set_intake", { p_medication_id: m.id, p_date: today(), p_taken: !isTaken(m.id) });
       if (error) throw error;
     });
-    if (!ok) return;
-    vibrate(taking ? [15, 60, 25] : 10);
-    toast(taking ? "Dose confirmada" : "Confirmação anulada");
-  }
 
-  async function restock(m: Medication) {
-    const stock = await numberDialog("Atualizar stock", `Quantas unidades tem de ${m.name}?`, m.stock);
-    if (stock === null || !Number.isInteger(stock) || stock < 0) return;
-    const ok = await run(async () => {
+  function restock(m: Medication) {
+    const answer = window.prompt(`Stock atual de ${m.name} (unidades):`, String(m.stock));
+    if (answer === null) return;
+    const stock = Number(answer);
+    if (answer.trim() === "" || !Number.isInteger(stock) || stock < 0) return window.alert("Introduza um número inteiro (0 ou mais).");
+    run(async () => {
       const { error } = await supabase.from("medications").update({ stock }).eq("id", m.id);
       if (error) throw error;
     });
-    if (ok) toast("Stock atualizado");
   }
 
-  async function remove(table: "medications" | "appointments", id: string, label: string) {
-    if (!(await confirmDialog("Remover?", `"${label}" será removido.`, "Remover", true))) return;
-    const ok = await run(async () => {
+  function remove(table: "medications" | "appointments", id: string, label: string) {
+    if (!window.confirm(`Remover "${label}"?`)) return;
+    run(async () => {
       const { error } = await supabase.from(table).delete().eq("id", id);
       if (error) throw error;
     });
-    if (ok) toast("Removido");
   }
 
   async function add(e: React.FormEvent<HTMLFormElement>) {
@@ -60,91 +50,88 @@ export default function MedicationTab({ profile, data, now, run, canEdit }: {
         : await supabase.from("appointments").insert({ profile_id: profile.id, title: f.title.trim(), location: f.location.trim(), scheduled_on: f.scheduled_on });
       if (error) throw error;
     });
-    if (ok) { setModal(null); toast("Adicionado"); }
+    if (ok) setModal(null);
   }
 
   return (
-    <section className="stagger grid gap-4 lg:grid-cols-5 lg:items-start">
-      <div className="lg:col-span-5 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold">Tratamentos e stock</h2>
-        <button disabled={!canEdit} onClick={() => setModal("med")} className="press shrink-0 text-xs bg-sky-600 text-white px-4 py-2.5 rounded-full font-bold shadow-lg shadow-sky-600/25">+ Novo fármaco</button>
+    <section className="grid gap-6 lg:grid-cols-5 lg:items-start">
+      <div className="lg:col-span-5 flex items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-bold tracking-tight">Medicação de hoje</h2>
+        <button disabled={!canEdit} onClick={() => setModal("med")} className="btn btn-primary btn-sm"><i className="fa-solid fa-plus" /> Novo medicamento</button>
       </div>
 
       {profile.is_elderly && overdue.length > 0 && (
-        <div role="alert" className="lg:col-span-5 bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-xl text-xs text-amber-900">
-          <p className="font-bold"><Icon name="bell" className="text-amber-600" /> Dose por confirmar há mais de 30 min</p>
-          <p className="mt-0.5">{overdue.map((m) => m.name).join(", ")}. Este aviso aparece apenas na aplicação: não é enviada nenhuma notificação.</p>
+        <div role="alert" className="lg:col-span-5 rounded-2xl bg-gold-tint border border-gold/60 p-4 text-sm text-gold-ink">
+          <p className="text-base font-bold"><i className="fa-solid fa-bell" /> Dose por confirmar há mais de 30 min</p>
+          <p className="mt-1">{overdue.map((m) => m.name).join(", ")}. Este aviso aparece apenas na aplicação: não é enviada nenhuma notificação.</p>
         </div>
       )}
 
-      {meds.length > 0 && (
-        <div className="lg:col-span-5 hero text-white rounded-3xl p-4 flex items-center gap-4 shadow-lg shadow-slate-900/20">
-          <div className="relative w-20 h-20 shrink-0">
-            <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90" aria-hidden>
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgb(255 255 255 / .15)" strokeWidth="3.5" />
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke={ratio === 1 ? "#34d399" : "#38bdf8"} strokeWidth="3.5" strokeLinecap={ratio ? "round" : "butt"} pathLength={100} strokeDasharray="100" strokeDashoffset={100 - ratio * 100} className="progress" />
-            </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-lg font-extrabold">{done}/{meds.length}</span>
-          </div>
-          <div>
-            <p className="font-extrabold">{ratio === 1 ? "Tudo confirmado hoje!" : "Doses de hoje"}</p>
-            <p className="text-xs text-sky-200 mt-0.5">{ratio === 1 ? "Todas as doses de hoje foram registadas." : `Falta confirmar ${meds.length - done}.`}</p>
-          </div>
-        </div>
-      )}
-
-      <div className="stagger lg:col-span-3 space-y-3">
-        {meds.length === 0 && <p className="text-xs text-slate-500">Sem medicamentos registados.</p>}
-        {meds.map((m) => {
-          const taken = isTaken(m.id);
-          const low = m.stock <= 5;
-          return (
-            <div key={m.id} className={`border rounded-3xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2 wrap-anywhere ${taken ? "border-emerald-200 bg-emerald-50/30" : "border-slate-200 bg-white"}`}>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="shrink-0 text-xs font-extrabold bg-slate-900 text-white px-2 py-0.5 rounded">{m.dose_time.slice(0, 5)}</span>
-                  <h4 className="text-sm font-bold text-slate-800">{m.name}</h4>
-                </div>
-                <div className="flex items-center gap-3 text-xs">
-                  <button disabled={!canEdit} onClick={() => restock(m)} className={low ? "text-red-600 font-bold" : "text-slate-500"}>
-                    <Icon name="box" className="mr-1" /> Stock: {m.stock} un. {low ? "(Repor!)" : ""} <Icon name="pen" className="ml-1 text-[9px]" />
+      <div className="lg:col-span-3">
+        {meds.length === 0 && <p className="text-[15px] text-muted">Ainda não há medicamentos. Use «Novo medicamento» para registar o primeiro.</p>}
+        {/* As doses são uma sequência ao longo do dia: a linha liga-as e o círculo mostra o estado */}
+        <ol>
+          {meds.map((m, i) => {
+            const taken = isTaken(m.id);
+            const late = !taken && isOverdue(m.dose_time, now);
+            const low = m.stock <= 5;
+            return (
+              <li key={m.id} className="relative pl-12 pb-3 last:pb-0">
+                {i < meds.length - 1 && <span aria-hidden className="absolute left-[1.0625rem] top-[3.25rem] -bottom-4 w-0.5 bg-line" />}
+                <span aria-hidden className={`absolute left-0 top-4 w-9 h-9 rounded-full flex items-center justify-center text-sm ${taken ? "bg-leaf text-white" : late ? "bg-gold-tint text-gold-ink border-2 border-gold" : "bg-surface text-muted border-2 border-line"}`}>
+                  <i className={`fa-solid ${taken ? "fa-check" : late ? "fa-bell" : "fa-clock"}`} />
+                </span>
+                <div className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 wrap-anywhere ${taken ? "border-leaf/30 bg-leaf-tint/60" : late ? "border-gold bg-gold-tint/50" : "border-line bg-surface"}`}>
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="font-display text-[1.375rem] font-extrabold leading-none tabular-nums">{m.dose_time.slice(0, 5)}</p>
+                    <h4 className="text-[17px] font-semibold leading-snug">{m.name}</h4>
+                    <div className="flex items-center gap-1 -ml-2">
+                      <button disabled={!canEdit} onClick={() => restock(m)} title="Atualizar stock"
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-sm ${low ? "bg-gold-tint text-gold-ink font-semibold border border-gold/60" : "text-muted font-medium hover:bg-wash"}`}>
+                        <i className="fa-solid fa-box-open" /> {low ? `Stock baixo: ${m.stock} un.` : `Stock: ${m.stock} un.`} <i className="fa-solid fa-pen text-[10px]" />
+                      </button>
+                      <button disabled={!canEdit} onClick={() => remove("medications", m.id, m.name)} aria-label={`Remover ${m.name}`} title="Remover"
+                        className="w-9 h-9 rounded-lg text-muted hover:text-sos hover:bg-wash"><i className="fa-solid fa-trash" /></button>
+                    </div>
+                  </div>
+                  <button disabled={!canEdit} onClick={() => toggle(m)} aria-pressed={taken} title={taken ? "Toque para desfazer" : undefined}
+                    className={`btn shrink-0 min-w-[8.5rem] ${taken ? "btn-primary" : "btn-outline"}`}>
+                    <i className={`fa-solid ${taken ? "fa-check-double" : "fa-check"}`} /> {taken ? "Tomado" : "Confirmar"}
                   </button>
-                  <button disabled={!canEdit} onClick={() => remove("medications", m.id, m.name)} aria-label={`Remover ${m.name}`} className="text-slate-400 hover:text-red-600"><Icon name="trash" /></button>
                 </div>
-              </div>
-              <button disabled={!canEdit} onClick={() => toggle(m)} className={`press shrink-0 px-4 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${taken ? "bg-emerald-600 text-white" : "bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 border border-slate-300"}`}>
-                <Icon key={String(taken)} name={taken ? "checkDouble" : "check"} className="pop" /> {taken ? "Tomado" : "Confirmar"}
-              </button>
-            </div>
-          );
-        })}
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
-      <div className="lg:col-span-2">
-        <div className="flex justify-between items-center mb-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Exames & Vacinas Agendados</h3>
-          <button disabled={!canEdit} onClick={() => setModal("appointment")} className="text-xs font-semibold text-sky-600">+ Agendar</button>
+      <div className="lg:col-span-2 space-y-3">
+        <div className="flex justify-between items-center gap-2">
+          <h3 className="font-display text-lg font-bold tracking-tight">Exames e vacinas</h3>
+          <button disabled={!canEdit} onClick={() => setModal("appointment")} className="btn btn-outline btn-sm"><i className="fa-solid fa-plus" /> Agendar</button>
         </div>
-        <div className="bg-white shadow-sm rounded-3xl p-4 text-xs divide-y divide-sky-200/60">
-          {appointments.length === 0 && <p className="text-slate-500">Nada agendado.</p>}
+        <div className="bg-surface border border-line rounded-2xl divide-y divide-line">
+          {appointments.length === 0 && <p className="p-4 text-sm text-muted">Nada agendado.</p>}
           {appointments.map((a) => (
-            <div key={a.id} className="flex justify-between items-center gap-2 py-2 first:pt-0 last:pb-0">
-              <div>
-                <p className="font-bold text-slate-800">{a.title}</p>
-                <p className="text-slate-500">{a.location}</p>
+            <div key={a.id} className="flex items-center gap-3 p-3.5">
+              <div className="shrink-0 w-14 rounded-xl bg-leaf-tint text-leaf text-center py-1.5">
+                <p className="font-display text-xl font-extrabold leading-none">{formatDate(a.scheduled_on, { day: "2-digit" })}</p>
+                <p className="text-xs font-semibold mt-1">{formatDate(a.scheduled_on, { month: "short" }).replace(".", "")}</p>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="bg-sky-600 text-white font-bold px-2.5 py-1 rounded-lg">{formatDate(a.scheduled_on, { day: "2-digit", month: "short" })}</span>
-                <button disabled={!canEdit} onClick={() => remove("appointments", a.id, a.title)} aria-label={`Remover ${a.title}`} className="text-slate-400 hover:text-red-600"><Icon name="trash" /></button>
+              <div className="min-w-0 flex-1 wrap-anywhere">
+                <p className="font-semibold leading-snug">{a.title}</p>
+                {a.location && <p className="text-sm text-muted">{a.location}</p>}
               </div>
+              <button disabled={!canEdit} onClick={() => remove("appointments", a.id, a.title)} aria-label={`Remover ${a.title}`} title="Remover"
+                className="shrink-0 w-9 h-9 rounded-lg text-muted hover:text-sos hover:bg-wash"><i className="fa-solid fa-trash" /></button>
             </div>
           ))}
         </div>
       </div>
 
       {modal && (
-        <Modal title={modal === "med" ? "Novo Medicamento" : "Agendar Exame ou Vacina"} onClose={() => setModal(null)}>
-          <form onSubmit={add} className="space-y-2 text-xs">
+        <Modal title={modal === "med" ? "Novo medicamento" : "Agendar exame ou vacina"} onClose={() => setModal(null)}>
+          <form onSubmit={add} className="space-y-3 text-sm">
             {modal === "med" ? (
               <>
                 <label className="block font-semibold">Nome do fármaco<input name="name" required placeholder="ex: Amoxicilina 500mg" className="field" /></label>
@@ -158,7 +145,7 @@ export default function MedicationTab({ profile, data, now, run, canEdit }: {
                 <label className="block font-semibold">Data<input name="scheduled_on" type="date" min={day} required className="field" /></label>
               </>
             )}
-            <div className="flex justify-end pt-2"><button disabled={!canEdit} className="px-4 py-1.5 bg-sky-600 text-white rounded-lg font-bold">Adicionar</button></div>
+            <div className="flex justify-end pt-2"><button disabled={!canEdit} className="btn btn-primary">Adicionar</button></div>
           </form>
         </Modal>
       )}

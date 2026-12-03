@@ -1,74 +1,129 @@
 @import "tailwindcss";
 
-html { -webkit-tap-highlight-color: transparent; }
-body { font-family: var(--font-inter), system-ui, sans-serif; background-color: #eef3f9; overscroll-behavior-y: none; }
+/*
+  NkemboSaúde: cada cor tem uma função.
+  verde = rotina e estado normal · dourado = pede atenção · vermelho = emergência
+*/
+@theme inline {
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 
-.glass-emergency { background: radial-gradient(120% 90% at 100% 0%, #f87171 0%, transparent 55%), linear-gradient(140deg, #7f1d1d 0%, #dc2626 60%, #b91c1c 100%); }
-.hero { background: radial-gradient(90% 120% at 100% 0%, #0369a1 0%, transparent 60%), linear-gradient(160deg, #0b1220 0%, #0f1e38 100%); }
-.splash { background: radial-gradient(60% 45% at 50% 40%, #075985 0%, transparent 100%), #0b1220; transition: opacity .45s ease, visibility .45s; }
-.splash-out { opacity: 0; visibility: hidden; pointer-events: none; }
+  --color-paper: #f2f4ef;
+  --color-wash: #e6ebe2;
+  --color-surface: #ffffff;
+  --color-line: #d6ddd2;
+  --color-ink: #13231f;
+  --color-muted: #566860;
 
-/* 16px evita o zoom automático nos campos do iPhone */
-.field { width: 100%; min-width: 0; border: 1.5px solid #e2e8f0; border-radius: 1rem; padding: 0.75rem 0.9rem; margin-top: 0.3rem; font-size: 16px; font-weight: 400; background: #f8fafc; transition: border-color .2s, box-shadow .2s, background-color .2s; }
-.field:focus { outline: none; border-color: #0ea5e9; background: white; box-shadow: 0 0 0 4px rgb(14 165 233 / .15); }
+  --color-forest: #0c2d27;
+  --color-forest-soft: #16423a;
+  --color-leaf: #0f6b57;
+  --color-leaf-deep: #0b5546;
+  --color-leaf-tint: #e1f0ea;
+
+  --color-sos: #b8221a;
+  --color-sos-deep: #8c1812;
+
+  --color-gold: #f0b100;
+  --color-gold-tint: #fff4d1;
+  --color-gold-ink: #6b4a00;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
 button { cursor: pointer; }
 button:disabled { opacity: .5; cursor: not-allowed; }
-.press, nav button { transition: transform .15s ease, background-color .2s, color .2s; user-select: none; }
-.press:active:not(:disabled), nav button:active { transform: scale(.94); }
 
+/* Foco visível para quem navega com teclado; dourado sobre fundos escuros */
+:focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 2px; }
+.on-dark :focus-visible, .dark-below-lg :focus-visible { outline-color: var(--color-gold); }
+/* Zonas que são escuras só num tamanho de ecrã (cabeçalho: telemóvel; navegação: computador) */
+@media (min-width: 64rem) {
+  .dark-below-lg :focus-visible { outline-color: var(--color-leaf); }
+  .dark-from-lg :focus-visible { outline-color: var(--color-gold); }
+}
+
+/* Zonas seguras (entalhe e barra inferior do telemóvel) */
 .safe-top { padding-top: max(1rem, env(safe-area-inset-top)); }
 .safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
-.no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-@media (max-width: 1023.98px) { .nav-float { bottom: max(.75rem, env(safe-area-inset-bottom)); } }
-.nav-pill { transition: transform .38s cubic-bezier(.34, 1.4, .5, 1); }
+.safe-nav { padding-bottom: env(safe-area-inset-bottom); }
 
-/* Animações */
-@keyframes up { from { opacity: 0; transform: translateY(14px); } }
-@keyframes from-right { from { opacity: 0; transform: translateX(28px); } }
-@keyframes from-left { from { opacity: 0; transform: translateX(-28px); } }
-@keyframes fade { from { opacity: 0; } }
-@keyframes sheet { from { transform: translateY(100%); } }
-@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
-@keyframes ring { from { transform: scale(.85); opacity: .7; } to { transform: scale(1.9); opacity: 0; } }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1); } }
-@keyframes shimmer { to { background-position: -200% 0; } }
+/* Dentro de @layer components, para os utilitários do Tailwind continuarem a vencer */
+@layer components {
+  /* 16px evita o zoom automático nos campos do iPhone */
+  .field {
+    display: block; width: 100%; min-width: 0; margin-top: .375rem;
+    padding: .7rem .85rem; font-size: 16px; font-weight: 400; line-height: 1.4;
+    color: var(--color-ink); background: var(--color-surface);
+    border: 1.5px solid #bcc7b9; border-radius: .75rem;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field:hover { border-color: #93a590; }
+  .field:focus, .field:focus-visible {
+    outline: none; border-color: var(--color-leaf);
+    box-shadow: 0 0 0 3px rgb(15 107 87 / .2);
+  }
 
-.slide-right { animation: from-right .32s ease backwards; }
-.slide-left { animation: from-left .32s ease backwards; }
-.stagger > * { animation: up .42s ease backwards; }
-.stagger > :nth-child(2) { animation-delay: .06s; }
-.stagger > :nth-child(3) { animation-delay: .12s; }
-.stagger > :nth-child(4) { animation-delay: .18s; }
-.stagger > :nth-child(n+5) { animation-delay: .24s; }
-.backdrop { animation: fade .2s ease; }
-.sheet { animation: sheet .34s cubic-bezier(.2, .8, .2, 1); transition: transform .2s ease; }
-@media (min-width: 640px) { .sheet { animation: pop .28s ease; } }
-.toast { animation: pop .3s ease; }
-.pop { animation: pop .4s ease; }
-.logo-pop { animation: pop .6s ease backwards; }
-.rise { animation: up .5s .25s ease backwards; }
-.rise-late { animation-delay: .4s; }
-.ring { position: absolute; inset: 0; border-radius: 32px; border: 2px solid #38bdf8; animation: ring 1.6s ease-out infinite; }
-.ring-late { animation-delay: .8s; }
-.ecg { stroke-dasharray: 1; animation: draw 1.3s ease-in-out infinite; }
-.beat { display: inline-block; animation: beat 1.6s ease-in-out infinite; }
-.skeleton { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
-.progress { transition: stroke-dashoffset .7s cubic-bezier(.2, .8, .2, 1); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 2.75rem; padding: .55rem 1.1rem; border-radius: .75rem;
+    font-size: .9375rem; font-weight: 700; line-height: 1.2; text-align: center;
+    transition: background-color .15s, border-color .15s, color .15s;
+  }
+  .btn-sm { min-height: 2.25rem; padding: .35rem .85rem; font-size: .875rem; border-radius: .625rem; }
+  .btn-primary { background: var(--color-leaf); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--color-leaf-deep); }
+  .btn-outline { background: var(--color-surface); color: var(--color-ink); border: 1.5px solid #bcc7b9; }
+  .btn-outline:hover:not(:disabled) { background: var(--color-wash); }
+  .btn-sos { background: var(--color-sos); color: #fff; }
+  .btn-sos:hover:not(:disabled) { background: var(--color-sos-deep); }
 
+  /* Botão quadrado só com ícone (a etiqueta fica em aria-label) */
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2.5rem; height: 2.5rem; border-radius: .75rem; border: 1px solid var(--color-line);
+    background: var(--color-surface); color: var(--color-ink);
+    transition: background-color .15s;
+  }
+  .icon-btn:hover:not(:disabled) { background: var(--color-wash); }
+
+  /* Cartão SOS: página de passaporte, com moldura interior e picotado */
+  .sos-page { position: relative; background: var(--color-sos); color: #fff; border-radius: 1.75rem; }
+  .sos-page::before {
+    content: ""; position: absolute; inset: .55rem; pointer-events: none;
+    border: 1px solid rgb(255 255 255 / .3); border-radius: 1.3rem;
+  }
+  .sos-tear { position: relative; border-top: 2px dashed rgb(255 255 255 / .42); }
+  .sos-tear::before, .sos-tear::after {
+    content: ""; position: absolute; top: -.8rem; width: 1.6rem; height: 1.6rem;
+    border-radius: 9999px; background: var(--color-paper);
+  }
+  .sos-tear::before { left: -.8rem; }
+  .sos-tear::after { right: -.8rem; }
+}
+
+/* Movimento só como resposta a uma ação: abrir uma janela */
+@keyframes sheet-up { from { transform: translateY(1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet { animation: sheet-up .2s ease-out; }
+.scrim { animation: scrim-in .2s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .sheet, .scrim { animation: none; }
+  * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
 /* Ao imprimir o resumo, sai apenas o relatório */
 @media print {
-  * { animation: none !important; }
   .no-print { display: none !important; }
-  body { background: white; overflow: visible !important; }
+  body { background: white; }
   body:has(.print-area) * { visibility: hidden; }
-  .backdrop { background: none !important; backdrop-filter: none !important; }
   .print-area, .print-area * { visibility: visible !important; }
-  .print-area { position: absolute !important; inset: 0 0 auto 0; box-shadow: none !important; max-height: none !important; overflow: visible !important; }
+  .print-area { position: absolute !important; inset: 0 0 auto 0; box-shadow: none !important; max-height: none !important; overflow: visible !important; animation: none !important; }
   .print-area .no-print, .print-area .no-print * { visibility: hidden !important; }
 }

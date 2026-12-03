@@ -2,13 +2,12 @@
 import { useEffect, useState } from "react";
 import AuthLayout from "./AuthLayout";
 import InstallButton from "./InstallButton";
-import Icon from "./Icon";
 import { supabase } from "@/lib/supabase";
 import { authError } from "@/lib/auth-errors";
 import { readPending, writePending, type Pending } from "@/lib/pending";
 
-const primary = "press w-full bg-sky-600 text-white py-3.5 rounded-2xl text-sm font-bold shadow-lg shadow-sky-600/25 hover:bg-sky-700";
-const link = "text-sm text-sky-700 font-semibold hover:underline py-1";
+const primary = "btn btn-primary w-full";
+const link = "text-[15px] text-leaf font-semibold hover:underline py-2";
 
 export default function AuthForm({ onRecovery }: { onRecovery: (active: boolean) => void }) {
   const [view, setView] = useState<"login" | "signup" | "forgot" | "code">("login");
@@ -20,16 +19,12 @@ export default function AuthForm({ onRecovery }: { onRecovery: (active: boolean)
   useEffect(() => {
     const saved = readPending();
     if (saved) { setPending(saved); setView("code"); }
-    // Erros devolvidos pelo Google/Supabase no endereço
+    // Erros devolvidos pelo Supabase no endereço
     const params = new URLSearchParams(window.location.search + "&" + window.location.hash.slice(1));
     if (params.get("error")) {
       setMessage(`Não foi possível iniciar sessão: ${params.get("error_description") ?? params.get("error")}`);
       window.history.replaceState(null, "", window.location.pathname);
     }
-    // Ao voltar atrás a partir do Google, reativa os botões
-    const back = () => setBusy(false);
-    window.addEventListener("pageshow", back);
-    return () => window.removeEventListener("pageshow", back);
   }, []);
 
   useEffect(() => {
@@ -59,16 +54,6 @@ export default function AuthForm({ onRecovery }: { onRecovery: (active: boolean)
     try { await action(); }
     catch (e) { setMessage(authError(e as { code?: string; message: string })); }
     finally { setBusy(false); }
-  }
-
-  async function google() {
-    setBusy(true);
-    setMessage("");
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
-    });
-    if (error) { setMessage(authError(error)); setBusy(false); }
   }
 
   function submitCredentials(e: React.FormEvent<HTMLFormElement>) {
@@ -130,7 +115,7 @@ export default function AuthForm({ onRecovery }: { onRecovery: (active: boolean)
     });
   }
 
-  const notice = message && <p role="alert" className="text-sm text-center text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3">{message}</p>;
+  const notice = message && <p role="alert" className="text-sm text-center text-gold-ink bg-gold-tint border border-gold/60 rounded-xl p-3">{message}</p>;
 
   if (view === "code" && pending) {
     return (
@@ -155,22 +140,14 @@ export default function AuthForm({ onRecovery }: { onRecovery: (active: boolean)
   }
 
   const titles = {
-    login: ["Entrar no MediPass", "Aceda à sua ficha de saúde"],
+    login: ["Entrar no NkemboSaúde", "Aceda à sua ficha de saúde"],
     signup: ["Criar conta", "Vai receber um código de confirmação por email"],
     forgot: ["Recuperar acesso", "Enviamos um código para definir nova palavra-passe"],
-    code: ["Entrar no MediPass", ""],
+    code: ["Entrar no NkemboSaúde", ""],
   } as const;
 
   return (
     <AuthLayout title={titles[view][0]} subtitle={titles[view][1]}>
-      {view !== "forgot" && (
-        <>
-          <button type="button" onClick={google} disabled={busy} className="press w-full flex items-center justify-center gap-3 border border-slate-200 shadow-sm py-3.5 rounded-2xl text-sm font-bold hover:bg-slate-50">
-            <Icon name="google" /> Continuar com Google
-          </button>
-          <div className="flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />ou com email<span className="h-px flex-1 bg-slate-200" /></div>
-        </>
-      )}
       <form key={view} onSubmit={submitCredentials} className="space-y-3">
         <label className="block text-sm font-semibold">Email
           <input name="email" type="email" autoComplete="email" required className="field" />

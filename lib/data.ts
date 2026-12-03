@@ -2,7 +2,9 @@ import { supabase } from "./supabase";
 import { today } from "./format";
 import type { Data } from "./types";
 
-const CACHE_KEY = "medipass_cache";
+const CACHE_KEY = "nkembo_cache";
+// Nome antigo (antes do NkemboSaúde): a cópia com dados de saúde tem de ser apagada também
+const LEGACY_CACHE_KEY = "medipass_cache";
 
 export async function fetchData(): Promise<Data> {
   const [p, m, i, d, a] = await Promise.all([
@@ -30,8 +32,14 @@ export function readCache(): Data | null {
   }
 }
 export function writeCache(data: Data) {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch {}
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    localStorage.removeItem(LEGACY_CACHE_KEY);
+  } catch {}
 }
 export function clearCache() {
-  try { localStorage.removeItem(CACHE_KEY); } catch {}
+  try {
+    localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(LEGACY_CACHE_KEY);
+  } catch {}
 }

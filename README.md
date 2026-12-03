@@ -1,9 +1,4 @@
-# MediPass 2.1 — guia de configuração
-
-**Novo na 2.1:** ecrã de abertura animado, ícone novo, menu flutuante, transições, deslizar entre secções,
-perfis com avatar, anel de progresso das doses, painéis que se fecham arrastando, avisos próprios e QR ampliado.
-A base de dados não mudou. Quem já tinha a app instalada pode precisar de a remover e instalar de novo para ver o ícone novo.
-A vibração depende do telemóvel (não funciona no iPhone). Os atalhos ao manter o ícone premido dependem do sistema.
+# NkemboSaúde — guia de configuração
 
 Siga os passos pela ordem. Requer Node.js 20.9 ou superior.
 
@@ -22,40 +17,28 @@ O email incluído no Supabase **só envia para membros da equipa do projeto** (c
 1. Em **Authentication → Sign In / Providers → Email**: ative o provedor e **Confirm email**.
    Defina o tamanho do código para 6 dígitos (a aplicação aceita de 6 a 10).
 2. Em **Authentication → Email Templates**:
-   - **Confirm signup**: assunto `O seu código MediPass`, corpo de `supabase/email-templates/confirmar-conta.html`
-   - **Reset password**: assunto `Recuperar acesso MediPass`, corpo de `supabase/email-templates/recuperar-acesso.html`
+   - **Confirm signup**: assunto `O seu código NkemboSaúde`, corpo de `supabase/email-templates/confirmar-conta.html`
+   - **Reset password**: assunto `Recuperar acesso NkemboSaúde`, corpo de `supabase/email-templates/recuperar-acesso.html`
 
 O importante é o `{{ .Token }}`. Sem ele, o email leva um link em vez do código.
 
-## 4. Continuar com Google
-1. Em https://console.cloud.google.com crie um projeto e abra **Google Auth Platform**.
-2. Preencha **Branding** e **Audience**. Em modo de teste, só os utilizadores de teste entram: publique a app para abrir a todos.
-3. Em **Data Access**, use apenas `openid`, `userinfo.email` e `userinfo.profile`.
-4. Em **Clients**, crie um cliente **Web application**:
-   - Authorized JavaScript origins: `http://localhost:3000` e o domínio publicado
-   - Authorized redirect URIs: o **Callback URL** mostrado no Supabase, na página do provedor Google
-5. No Supabase, ative o provedor **Google** e cole o Client ID e o Client Secret.
-   O secret fica só no Supabase, nunca no código.
-
-Quem entra com Google não recebe código: o Google já confirmou o email.
-
-## 5. Endereços
+## 4. Endereços
 Em **Authentication → URL Configuration**:
 - Site URL: o domínio publicado (durante os testes, `http://localhost:3000`)
 - Redirect URLs: `http://localhost:3000/**` e `https://o-seu-dominio/**`
 
-## 6. Correr no computador
+## 5. Correr no computador
     npm install
     npm run dev
 Antes de publicar, confirme que `npm run build` termina sem erros.
 
-## 7. Publicar (necessário para instalar no telemóvel)
+## 6. Publicar (necessário para instalar no telemóvel)
 1. Envie o projeto para um repositório no GitHub (o `.env.local` não é enviado).
 2. Em https://vercel.com importe o repositório.
 3. Adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e faça o deploy.
-4. Junte o domínio obtido aos passos 4 e 5.
+4. Junte o domínio obtido ao passo 4.
 
-## 8. Instalar no telemóvel
+## 7. Instalar no telemóvel
 - **Android (Chrome):** abra o site → **Instalar app** (ou menu ⋮ → Instalar app).
 - **iPhone (Safari):** abra o site → Partilhar → **Adicionar ao ecrã principal**.
 
@@ -66,7 +49,6 @@ Para usar sem internet, abra-a uma vez com internet e sessão iniciada. Offline 
 - [ ] Criar conta com um email que **não** seja da equipa Supabase e receber o código
 - [ ] Código errado é recusado; reenviar funciona
 - [ ] Recuperar a palavra-passe
-- [ ] Continuar com Google, no browser e na app instalada
 - [ ] Criar e editar perfil; confirmar dose; enviar, abrir e apagar documento
 - [ ] Ler o QR code; imprimir o resumo
 - [ ] Modo de avião: o cartão SOS abre

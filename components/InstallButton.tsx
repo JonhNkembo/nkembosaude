@@ -1,22 +1,22 @@
 "use client";
 import { useState } from "react";
 import Modal from "./Modal";
-import Icon from "./Icon";
 import { useInstall } from "@/lib/install";
 
-export default function InstallButton({ className }: { className: string }) {
+// compact: mostra só o ícone (o texto fica para leitores de ecrã)
+export default function InstallButton({ className, compact = false }: { className: string; compact?: boolean }) {
   const { installed, ios, canPrompt, install } = useInstall();
   const [help, setHelp] = useState(false);
   if (installed) return null;
 
   return (
     <>
-      <button type="button" onClick={() => (canPrompt ? install() : setHelp(true))} className={className}>
-        <Icon name="phoneApp" /> Instalar app
+      <button type="button" onClick={() => (canPrompt ? install() : setHelp(true))} title="Instalar app" className={className}>
+        <i className="fa-solid fa-mobile-screen-button" /> <span className={compact ? "sr-only" : ""}>Instalar app</span>
       </button>
       {help && (
-        <Modal title="Instalar o MediPass" onClose={() => setHelp(false)}>
-          <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700">
+        <Modal title="Instalar o NkemboSaúde" onClose={() => setHelp(false)}>
+          <ol className="list-decimal pl-5 space-y-2 text-[15px] text-ink">
             {ios ? (
               <>
                 <li>Abra este site no <strong>Safari</strong>.</li>
@@ -31,7 +31,7 @@ export default function InstallButton({ className }: { className: string }) {
               </>
             )}
           </ol>
-          <p className="text-xs text-slate-500">A instalação exige que o site esteja publicado com HTTPS.</p>
+          <p className="text-sm text-muted pb-1">A instalação exige que o site esteja publicado com HTTPS.</p>
         </Modal>
       )}
     </>

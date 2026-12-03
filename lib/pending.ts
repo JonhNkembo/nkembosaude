@@ -1,6 +1,6 @@
 // Guarda o passo do código, para não se perder ao ir à app de email.
 export type Pending = { email: string; kind: "signup" | "recovery" };
-const KEY = "medipass_pending";
+const KEY = "nkembo_pending";
 
 export function readPending(): Pending | null {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; }

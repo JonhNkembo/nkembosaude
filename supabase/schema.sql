@@ -1,4 +1,4 @@
--- MediPass: executar uma vez no SQL Editor do Supabase (projeto novo).
+-- NkemboSaúde: executar uma vez no SQL Editor do Supabase (projeto novo).
 
 -- Perfis: uma conta (titular/cuidador) gere várias pessoas
 create table public.profiles (

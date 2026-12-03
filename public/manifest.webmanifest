@@ -1,22 +1,30 @@
 {
   "id": "/",
-  "name": "MediPass — Passaporte Clínico",
-  "short_name": "MediPass",
+  "name": "NkemboSaúde — Passaporte clínico",
+  "short_name": "NkemboSaúde",
   "description": "Cartão de emergência, medicação e arquivo clínico.",
   "lang": "pt",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
-  "orientation": "any",
-  "shortcuts": [
-    { "name": "Cartão SOS", "url": "/?tab=emergencia", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Medicação", "url": "/?tab=medicacao", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
-  ],
+  "background_color": "#0c2d27",
+  "theme_color": "#0c2d27",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
